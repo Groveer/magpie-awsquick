@@ -1,0 +1,45 @@
+{
+  "name": "magpie-awsquick",
+  "version": "0.1.0",
+  "description": "Amazon Quick (AWS Quick / QuickWork) as a magpie / OpenCode provider: the desktop sign-in from magpie-aws-quick, the chat workflow from magpie-AWS-Quick-bridge. 把 Amazon Quick 账号接到 magpie：登录来自 magpie-aws-quick，聊天流程来自 magpie-AWS-Quick-bridge。",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "LICENSE",
+    "LICENSE.mit",
+    "README.md"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "opencode",
+    "provider",
+    "aws",
+    "amazon-quick",
+    "quickwork",
+    "aws-quick"
+  ],
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "test": "bun test"
+  },
+  "magpie": {
+    "name": "magpie-awsquick",
+    "summary": {
+      "en": "Amazon Quick (AWS Quick / QuickWork) in your coding agents: browser sign-in or the installed app's Windows session, automatic token renewal, quota, streaming chat with tools. Unofficial.",
+      "zh": "把 Amazon Quick（AWS Quick / QuickWork）账号接到你的编程 agent：浏览器登录或读取桌面端登录态、token 自动续期、额度显示、流式对话与工具调用。非官方。"
+    },
+    "maxConcurrency": 8,
+    "options": {
+      "default_model": "smart",
+      "thinking_effort": "",
+      "request_timeout": "5m",
+      "tool_spec_every": 6
+    }
+  }
+}
