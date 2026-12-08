@@ -25,7 +25,7 @@ beforeAll(async () => {
     provider: "social",
     tenant_url: mock.url,
     ws_host: mock.url,
-    jwt: "access-0",
+    jwt: "test-token",
     actor_arn: "arn:aws:quicksight:us-east-1:123456789012:user/default/ada",
     aws_account_id: "123456789012",
     account_name: "ada",

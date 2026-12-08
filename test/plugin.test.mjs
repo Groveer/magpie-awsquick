@@ -22,7 +22,7 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const sncs = (over = {}) => ({
-  jwt: "access-0",
+  jwt: "test-token",
   ws_host: "127.0.0.1:1",
   tenant_url: "http://127.0.0.1:1",
   actor_arn: "arn:aws:quicksight:us-east-1:123456789012:user/default/ada",
@@ -36,9 +36,9 @@ describe("an account for the chat pipeline", () => {
   test("a stored session becomes one, with the desktop's device id", () => {
     const a = accountView(sncs(), { key: "oauth-abc", deviceId: DEVICE })
     expect(a.quickProvider).toBe("social")
-    expect(a.idToken).toBe("access-0")
+    expect(a.idToken).toBe("test-token")
     // social transports take the id_token; both fields carry it
-    expect(a.access).toBe("access-0")
+    expect(a.access).toBe("test-token")
     expect(a.wsHost).toBe("127.0.0.1:1")
     expect(a.tenantUrl).toBe("http://127.0.0.1:1")
     // threads are scoped per account
