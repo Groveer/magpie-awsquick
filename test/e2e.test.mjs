@@ -181,6 +181,72 @@ describe("quota", () => {
   })
 })
 
+describe("a dead sign-in is not a bad connection", () => {
+  const fixture = (over = {}) => ({
+    provider: "social",
+    tenant_url: "http://127.0.0.1:1",
+    ws_host: "http://127.0.0.1:1",
+    jwt: "test-token",
+    region: "us-east-1",
+    usable_until: Math.floor(Date.now() / 1000) + 3600,
+    tokens: { refresh_token: "r", access_token: "a" },
+    client: { client_id: "c" },
+    ...over,
+  })
+
+  async function pluginWith(fetchImpl, sess) {
+    const d = mkdtempSync(path.join(tmpdir(), "awsquick-fail-"))
+    createSessionStore({ dir: d }).set("oauth-x", sess)
+    const h = await AwsQuickAuthPlugin({}, { sessionDir: d, fetchImpl, log: () => {} })
+    return { h, d }
+  }
+
+  const account = async () => ({ type: "api", key: "oauth-x", metadata: { mode: "oauth" } })
+
+  async function turn(h) {
+    const { fetch, baseURL } = await h.auth.loader(account)
+    return fetch(`${baseURL}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: "smart", messages: messages() }),
+    })
+  }
+
+  test("a quota call that finds the sign-in dead says so", async () => {
+    const { h, d } = await pluginWith(async () => new Response("nope", { status: 401 }), fixture())
+    try {
+      const out = await h.auth.usage(account)
+      expect(out.signIn).toBe("expired")
+    } finally {
+      rmSync(d, { recursive: true, force: true })
+    }
+  })
+
+  test("a network failure while renewing is a 502, not a sign-in prompt", async () => {
+    const expired = fixture({ usable_until: Math.floor(Date.now() / 1000) - 10 })
+    const { h, d } = await pluginWith(async () => { throw new TypeError("fetch failed") }, expired)
+    try {
+      const res = await turn(h)
+      expect(res.status).toBe(502)
+      expect(res.headers.get("x-magpie-sign-in")).toBe(null)
+    } finally {
+      rmSync(d, { recursive: true, force: true })
+    }
+  })
+
+  test("an IdP that refuses the renewal is a 401 sign-in prompt", async () => {
+    const expired = fixture({ usable_until: Math.floor(Date.now() / 1000) - 10 })
+    const { h, d } = await pluginWith(async () => new Response('{"error":"invalid_grant"}', { status: 400 }), expired)
+    try {
+      const res = await turn(h)
+      expect(res.status).toBe(401)
+      expect(res.headers.get("x-magpie-sign-in")).toBe("expired")
+    } finally {
+      rmSync(d, { recursive: true, force: true })
+    }
+  })
+})
+
 describe("the account's own settings", () => {
   test("its model list is narrowed to the modes it may use", async () => {
     const { models: modelList } = await import("../lib/chat/settings.mjs")

@@ -98,7 +98,9 @@ All optional, passed as magpie plugin options:
 | `stateful` | `true` | reuse Quick threads |
 | `attachments` | `true` | send images and files |
 | `max_frame_bytes` | `63000` | message budget (the server refuses above ~65 KB) |
-| `provider` / `build_stage` | `social` / `prod` | account type and Quick build |
+| `build_stage` | `prod` | which Quick build the sign-in talks to: `prod` · `beta` · `integ` |
+| `oauth_port` | — | fixed `127.0.0.1` port for the browser sign-in's callback |
+| `oauth_timeout_ms` | `600000` | how long the browser sign-in is waited on |
 
 ## Limits worth knowing
 
@@ -132,3 +134,8 @@ MIT licence in [LICENSE.mit](LICENSE.mit).
 - `lib/auth/{oauth,credman,wincred,usage}.mjs` — magpie-aws-quick, MIT
 - `lib/chat/*` — magpie-AWS-Quick-bridge, GPL-3.0-only
 - `lib/session.mjs`, `lib/chat/account.mjs`, `index.mjs`, `test/*` — this project
+
+Every file under `lib/chat/` is byte-for-byte the bridge's `plugin/` file except
+for one import line each (`settings.mjs`, `upstream.mjs` take the account
+vocabulary from `lib/chat/account.mjs` instead of the bridge's `oauth.mjs`), so
+upstream fixes can be re-applied by diffing against that directory.

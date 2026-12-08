@@ -88,6 +88,7 @@ function headerOf(input, init, name) {
 async function readJson(input, init) {
   let raw = init?.body
   if (raw == null && input instanceof Request) raw = await input.text()
+  if (raw && typeof raw.getReader === 'function') raw = await new Response(raw).text()
   if (raw instanceof Uint8Array || raw instanceof ArrayBuffer) raw = new TextDecoder().decode(raw)
   if (typeof raw !== 'string') raw = raw == null ? '' : String(raw)
   return JSON.parse(raw || '{}')
@@ -104,9 +105,11 @@ const wireAbort = (s, cancel) => {
 
 export const AwsQuickAuthPlugin = async (_input, options) => {
   const opts = options && typeof options === 'object' ? options : {}
-  const cfg = settings(opts)
   const sessionDir = opts.sessionDir || opts.session_dir || undefined
   const stableDeviceId = opts.stableDeviceId !== false && opts.stable_device_id !== false
+  // one answer for the flag: the chat pipeline reads it off cfg, the account
+  // layer off storeOpts
+  const cfg = { ...settings(opts), stableDeviceId }
   const log = typeof opts.log === 'function' ? opts.log : () => {}
   const storeOpts = { sessionDir, fetchImpl: opts.fetchImpl, log, stableDeviceId }
   const sessions = createSessionStore({ dir: sessionDir })
@@ -126,8 +129,8 @@ export const AwsQuickAuthPlugin = async (_input, options) => {
 
   const startOAuthOpts = (signal, extra = {}) => ({
     stage: opts.buildStage || opts.build_stage || 'prod',
-    port: Number(opts.oauthPort) || undefined,
-    timeoutMs: Number(opts.oauthTimeoutMs) || undefined,
+    port: Number(opts.oauthPort ?? opts.oauth_port) || undefined,
+    timeoutMs: Number(opts.oauthTimeoutMs ?? opts.oauth_timeout_ms) || undefined,
     signal,
     fetchImpl: opts.fetchImpl,
     log,
@@ -320,8 +323,13 @@ export const AwsQuickAuthPlugin = async (_input, options) => {
             try {
               account = await accountOf(b)
             } catch (e) {
-              const expired = e?.signIn === 'expired' || e instanceof AccountError
-              return errorResponse(401, 'upstream_session_unavailable', String(e?.message ?? e), expired ? { 'x-magpie-sign-in': 'expired' } : undefined)
+              // Only a dead sign-in is a 401: a network blip while renewing the
+              // token must not read as "sign in again".
+              const status = Number(e?.status)
+              const dead = e instanceof AccountError || e?.signIn === 'expired' || e?.kind === 'auth'
+                || (status >= 400 && status < 500)
+              if (!dead) return errorResponse(502, 'upstream_error', String(e?.message ?? e))
+              return errorResponse(401, 'upstream_session_unavailable', String(e?.message ?? e), { 'x-magpie-sign-in': 'expired' })
             }
 
             const headers = new Headers(init?.headers ?? (request instanceof Request ? request.headers : undefined))
@@ -347,9 +355,14 @@ export const AwsQuickAuthPlugin = async (_input, options) => {
             await b.backend.ensure()
             return b.backend.session()
           }, { fetchImpl: opts.fetchImpl, signal: ctx?.signal })
-          return { ...res, signIn: 'kept' }
+          // `res` already carries signIn ('kept', or 'expired' when the quota
+          // call found the sign-in dead): do not overwrite it.
+          return res
         } catch (e) {
-          return { error: String(e?.message ?? e), windows: [], signIn: 'kept' }
+          const status = Number(e?.status)
+          const dead = e instanceof AccountError || e?.signIn === 'expired' || e?.kind === 'auth'
+            || (status >= 400 && status < 500)
+          return { error: String(e?.message ?? e), windows: [], signIn: dead ? 'expired' : 'kept' }
         }
       },
     },
