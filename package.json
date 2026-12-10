@@ -3,6 +3,18 @@
   "version": "0.1.0",
   "description": "Amazon Quick (AWS Quick / QuickWork) as a magpie / OpenCode provider: the desktop sign-in from magpie-aws-quick, the chat workflow from magpie-AWS-Quick-bridge. 把 Amazon Quick 账号接到 magpie：登录来自 magpie-aws-quick，聊天流程来自 magpie-AWS-Quick-bridge。",
   "type": "module",
+  "author": "groveer <groveer@outlook.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Groveer/magpie-awsquick.git"
+  },
+  "homepage": "https://github.com/Groveer/magpie-awsquick#readme",
+  "bugs": {
+    "url": "https://github.com/Groveer/magpie-awsquick/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "main": "./index.mjs",
   "exports": {
     ".": "./index.mjs"
